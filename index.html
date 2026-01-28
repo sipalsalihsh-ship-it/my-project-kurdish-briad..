@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ku">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>دەنگدان بۆ پڕۆژەی کورد</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-database-compat.js"></script>
+
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            /* وێنەی پشتێنە - دڵنیابە لە هەمان فۆڵدەر بێت */
+            background: #f4f4f9 url('OIP.webp') no-repeat center center fixed;
+            background-size: cover;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        .overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1;
+        }
+
+        .container {
+            position: relative;
+            z-index: 2;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.4);
+            text-align: center;
+            width: 90%;
+            max-width: 400px;
+        }
+
+        h2 { color: #1a2a6c; font-size: 24px; margin-bottom: 10px; }
+        p { color: #555; font-size: 16px; margin-bottom: 25px; }
+
+        .vote-btn {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 123, 255, 0.3);
+        }
+
+        .vote-btn:hover {
+            background: #0056b3;
+            transform: translateY(-2px);
+        }
+
+        .vote-btn:disabled {
+            background: #28a745;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .result-box {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+        }
+
+        .result-label {
+            color: #28a745;
+            font-size: 18px;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        #count {
+            font-size: 45px;
+            color: #2c3e50;
+            font-weight: 900;
+        }
+    </style>
+</head>
+<body>
+
+<div class="overlay"></div>
+
+<div class="container">
+    <h2>ئەرێ تو ئامادەی دگەهاندنا دەنگێ کوردان دا بو جيهانێ؟</h2>
+    <p>بو پالپشتيا پروژەی ل خوارێ كليك بكە</p>
+    
+    <button id="voteBtn" class="vote-btn">بەلێ</button>
+
+    <div class="result-box">
+        <span class="result-label">دەنگدان</span>
+        <span id="count">0</span>
+    </div>
+</div>
+
+<script>
+    // کۆنفیدۆری فایەربەیس
+    const firebaseConfig = {
+        databaseURL: "https://kurdish-briad-default-rtdb.firebaseio.com"
+    };
+    
+    // دەستپێکردن
+    firebase.initializeApp(firebaseConfig);
+    const database = firebase.database();
+    
+    // ئاماژەدان بە شوێنی دەنگەکان (مفتاحێکی دیاریکراو)
+    const voteRef = database.ref("project_votes/total");
+
+    // نیشاندانی ژمارەی دەنگەکان لە کاتی گۆڕانکاری
+    voteRef.on("value", (snapshot) => {
+        const data = snapshot.val();
+        // دڵنیابوون لەوەی داتا هەبێت و تەنها ژمارە بێت
+        document.getElementById("count").innerText = (data !== null && typeof data === 'number') ? data : 0;
+    }, (error) => {
+        console.error("هەڵە لە خوێندنەوەی داتا:", error);
+    });
+
+    // کرداری دەنگدان
+    document.getElementById("voteBtn").onclick = function() {
+        const btn = this;
+        
+        // بەکارهێنانی Transaction بۆ ڕێگری لە تێکچوونی ژمارەکان کاتێک دوو کەس پێکەوە دەنگ دەدەن
+        voteRef.transaction((currentValue) => {
+            return (currentValue || 0) + 1;
+        }).then(() => {
+            // گۆڕینی شێوەی دوگمەکە دوای دەنگدان
+            btn.disabled = true;
+            btn.innerText = "سوپاس بۆ دەنگەکەت!";
+            // پاشەکەوتکردنی دەنگدان لە وێبگەڕ بۆ ئەوەی دووبارە دەنگ نەداتەوە
+            localStorage.setItem("hasVoted", "true");
+        }).catch((err) => {
+            alert("کێشەیەک لە دەنگدانەکە هەبوو، دووبارە هەوڵ بدەرەوە.");
+        });
+    };
+
+    // ڕێگری لە دەنگدانی دووبارە ئەگەر پێشتر دەنگی دابێت
+    if(localStorage.getItem("hasVoted") === "true") {
+        const btn = document.getElementById("voteBtn");
+        btn.disabled = true;
+        btn.innerText = "دەنگ هاتيە دان";
+    }
+</script>
+
+</body>
+</html>
